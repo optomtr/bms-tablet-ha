@@ -28,11 +28,19 @@ const root = document.getElementById('app');
 const states = new Map();
 // «Отопление» по вкладке «Отопление» из панелей Home Assistant; пусто — раздел собирается сам.
 let heatingSpec = [];
-const ui = { pendingTarget: {}, rememberedMode: {}, drag: {}, gateCooling: {}, menu: false, youtube: readYouTube(), heatWanted: {}, climateOpen: {} };
+const ui = { pendingTarget: {}, rememberedMode: {}, drag: {}, gateCooling: {}, menu: false, youtube: readYouTube(), heatWanted: {}, climateOpen: {},
+  music: readFlag('bms-show-music'), heating: readFlag('bms-show-heating') };
 
 // Кнопка YouTube на главной: включают и выключают в меню ☰, помнит каждое устройство своё.
 function readYouTube() {
   try { return localStorage.getItem('bms-show-youtube') !== '0'; } catch { return true; }
+}
+// «Музыка» и «Отопление» на главной — так же, как YouTube: меню ☰, своё на каждом устройстве.
+function readFlag(key) {
+  try { return localStorage.getItem(key) !== '0'; } catch { return true; }
+}
+function saveFlag(key, on) {
+  try { localStorage.setItem(key, on ? '1' : '0'); } catch { /* без памяти */ }
 }
 function saveYouTube(on) {
   try { localStorage.setItem('bms-show-youtube', on ? '1' : '0'); } catch { /* без памяти */ }
@@ -204,6 +212,10 @@ function menu() {
   return h('div.menu', { 'data-key': 'menu' },
     press('action', { act: { ui: 'youtube-toggle' }, on: ui.youtube, label: 'Кнопка YouTube' }, icon('ic_play'),
       h('span', `Кнопка YouTube: ${ui.youtube ? 'вкл.' : 'выкл.'}`)),
+    press('action', { act: { ui: 'flag-toggle', flag: 'music' }, on: ui.music, label: 'Кнопка «Музыка»' }, icon('ic_music'),
+      h('span', `Кнопка «Музыка»: ${ui.music ? 'вкл.' : 'выкл.'}`)),
+    press('action', { act: { ui: 'flag-toggle', flag: 'heating' }, on: ui.heating, label: 'Кнопка «Отопление»' }, icon('ic_radiator'),
+      h('span', `Кнопка «Отопление»: ${ui.heating ? 'вкл.' : 'выкл.'}`)),
     press('action', { act: { ui: 'reload' }, label: 'Обновить' }, icon('ic_grid'), h('span', 'Обновить страницу')),
     press('action', { act: { ui: 'logout' }, label: 'Выйти' }, icon('ic_close'), h('span', 'Выйти из Home Assistant')));
 }
@@ -233,7 +245,7 @@ function draw(scrollTop) {
   const selected = selectedRooms(list, route);
   const title = pageTitle(route, selected, house.settings?.homeName);
   const g = grid();
-  const ctx = { ui, grid: g, live: status === 'connected', title, weather: house.weather, speakers, youtube: ui.youtube,
+  const ctx = { ui, grid: g, live: status === 'connected', title, weather: house.weather, speakers, youtube: ui.youtube, showMusic: ui.music, showHeating: ui.heating,
     heating: route === 'Отопление' && heatingSpec.length ? resolveHeating(heatingSpec, states) : [] };
   let body;
   if (!loaded) body = [h('div.splash', h('div', h('img', { src: 'img/bms_wordmark.png', alt: 'BMS' }), status === 'auth_failed' ? 'Не удалось войти в Home Assistant' : 'Подключение к дому…'))];
@@ -284,6 +296,7 @@ function uiCommand(act) {
     case 'camera-open': openCamera(act.id); return undefined;
     case 'camera-close': ui.camera = null; return render();
     case 'youtube-toggle': ui.youtube = !ui.youtube; saveYouTube(ui.youtube); return render();
+    case 'flag-toggle': ui[act.flag] = !ui[act.flag]; saveFlag(`bms-show-${act.flag}`, ui[act.flag]); return render();
     case 'youtube': window.open('https://www.youtube.com/', '_blank', 'noopener'); return undefined;
     case 'logout': return logout({ base: location.origin }).finally(() => location.reload());
     case 'target': return stepClimate(act.id, act.up);

@@ -64,7 +64,7 @@ function homePage(model, ctx) {
   if (s.airTemp != null) stats.push(stat('Температура в доме', 'ic_thermo', formatTemp(s.airTemp) + '°', 'в доме', 'Климат'));
   if (s.gates > 0 && s.gateZone) stats.push(stat('Ворота', 'premium_gate', gatesLabel(s.gates, s.gatesOpen), 'ворота', 'zone:' + s.gateZone));
   const zoneCols = !ctx.grid.phone && ctx.grid.columns >= 3 ? 2 : 1;
-  const sections = homeSections({ music: !!ctx.speakers?.length, youtube: !!ctx.youtube, cameras: hasCameras(ctx.rooms ?? []) });
+  const sections = homeSections({ music: ctx.showMusic !== false && !!ctx.speakers?.length, youtube: !!ctx.youtube, cameras: hasCameras(ctx.rooms ?? []), heating: ctx.showHeating !== false });
   const sectionCols = ctx.grid.phone ? ctx.grid.navColumnsFor(sections.length) : (ctx.grid.columns >= 3 ? Math.min(sections.length, 6) : (sections.length <= 4 ? sections.length : 3));
   return [
     h('div.stats', { 'data-key': 'stats' }, stats),
@@ -85,8 +85,8 @@ function homePage(model, ctx) {
 export const YOUTUBE = 'YouTube';
 
 /** Разделы «Управления» на главной — как homeSections() Android-планшета. */
-export function homeSections({ music = false, youtube = false, cameras = false } = {}) {
-  return ['Свет', 'Климат', 'Отопление', 'Шторы', ...(music ? [MUSIC] : []), ...(cameras ? [CAMERAS] : []), ...(youtube ? [YOUTUBE] : [])];
+export function homeSections({ music = false, youtube = false, cameras = false, heating = true } = {}) {
+  return ['Свет', 'Климат', ...(heating ? ['Отопление'] : []), 'Шторы', ...(music ? [MUSIC] : []), ...(cameras ? [CAMERAS] : []), ...(youtube ? [YOUTUBE] : [])];
 }
 
 const roomy = (g) => !g.phone && (g.cardWidth - 16) / 2 >= 190;
